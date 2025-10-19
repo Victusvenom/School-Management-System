@@ -66,7 +66,7 @@ public class AuthController {
             return ResponseEntity.ok(response);
 
         } catch (RuntimeException ex) {
-            response.put("status", "error");
+            response.put("status", "BokaChodaa");
             response.put("message", ex.getMessage()); // Invalid username or password
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
