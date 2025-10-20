@@ -42,7 +42,7 @@ public class StudentController {
     }
 
     // ✅ Create student (accepts userId instead of nested User)
-    @PostMapping
+    @PostMapping("/save")
     public ResponseEntity<Student> createStudent(@RequestBody Student studentRequest) {
         User user = userRepository.findById(studentRequest.getUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
