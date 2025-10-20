@@ -51,8 +51,8 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/students/**").hasRole("STUDENT")
-                        .requestMatchers("/teachers/**").hasRole("TEACHER")
+                        .requestMatchers("/students/**").hasAnyRole("STUDENT","ADMIN")
+                        .requestMatchers("/teachers/**").hasAnyRole("TEACHER","ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

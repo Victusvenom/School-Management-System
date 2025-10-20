@@ -1,14 +1,15 @@
 package com.example.controller;
-
 import com.example.dto.AuthRequest;
-import com.example.dto.AuthResponse;
 import com.example.entity.User;
 import com.example.service.AuthService;
 import com.example.config.JwtUtil;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -25,32 +26,62 @@ public class AuthController {
 
     // ------------------ Register ------------------
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody AuthRequest request) {
-        User user = authService.register(request);
-        // ------------------ Register ------------------
-            // Custom response structure
-
+    public ResponseEntity<Map<String, Object>> register(@RequestBody AuthRequest request) {
         Map<String, Object> response = new HashMap<>();
-        response.put("status", "success");
-        response.put("message", "User registered successfully!");
-        response.put("username", user.getUsername());
-        response.put("email", user.getEmail());
-        response.put("roles", user.getRoles().stream().map(role -> role.getName()).toList());
 
-        return ResponseEntity.ok(response);
+        // Prevent registering as ADMIN
+        if (request.getRoles() != null && request.getRoles().stream().anyMatch(r -> r.equalsIgnoreCase("ADMIN"))) {
+            response.put("status", "HaramJada");
+            response.put("message", "Cannot register as ADMIN");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+        // Default role assignment if none provided
+        if (request.getRoles() == null || request.getRoles().isEmpty()) {
+            List<String> defaultRoles = new ArrayList<>();
+            defaultRoles.add("STUDENT");
+            request.setRoles(defaultRoles);
+        }
 
+        try {
+            User user = authService.register(request);
+
+            response.put("status", "success");
+            response.put("message", "User registered successfully!");
+            response.put("username", user.getUsername());
+            response.put("email", user.getEmail());
+            response.put("roles", user.getRoles().stream().map(r -> r.getName()).toList());
+
+            return ResponseEntity.ok(response);
+
+        } catch (RuntimeException ex) {
+            response.put("status", "error");
+            response.put("message", ex.getMessage()); // Username or Email already exists
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
     }
-
 
     // ------------------ Login ------------------
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
-        User user = authService.login(request.getUsername(), request.getPassword());
-        String token = jwtUtil.generateToken(user);
-
+    public ResponseEntity<Map<String, Object>> login(@RequestBody AuthRequest request) {
         Map<String, Object> response = new HashMap<>();
-        response.put("status", "success");
-        response.put("message", "Login successful!");
-        return ResponseEntity.ok(new AuthResponse(token));
+        try {
+            User user = authService.login(request.getUsername(), request.getPassword());
+
+            // Generate JWT token
+            String token = jwtUtil.generateToken(user);
+
+            response.put("status", "success");
+            response.put("message", "Login successful!");
+            response.put("username", user.getUsername());
+            response.put("roles", user.getRoles().stream().map(r -> r.getName()).toList());
+            response.put("token", token);
+
+            return ResponseEntity.ok(response);
+
+        } catch (RuntimeException ex) {
+            response.put("status", "BokaChoda");
+            response.put("message", ex.getMessage()); // Invalid username or password
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
     }
 }

@@ -6,9 +6,13 @@ import com.example.repository.UserRepository;
 import com.example.service.KafkaProducerService;
 import com.example.service.StudentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/students")
@@ -65,9 +69,21 @@ public class StudentController {
 
     // ✅ Delete student by ID
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteStudent(@PathVariable Long id) {
-        studentService.delete(id);
-        kafkaProducerService.sendMessage("StudentDeleted:" + id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<Map<String, Object>> deleteStudent(@PathVariable Long id) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            studentService.delete(id);
+            kafkaProducerService.sendMessage("StudentDeleted:" + id);
+
+            response.put("status", "success");
+            response.put("message", "Student deleted successfully!");
+            response.put("studentId", id);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException ex) {
+            response.put("status", "error");
+            response.put("message", ex.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
     }
+
 }

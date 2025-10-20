@@ -42,7 +42,10 @@ public class AuthService {
         if (userRepository.findByUsername(request.getUsername()).isPresent()) {
             throw new RuntimeException("Username already exists");
         }
-
+        // Check for duplicate email
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new RuntimeException("Email already exists!");
+        }
         List<Role> roles = request.getRoles().stream()
                 .map(roleName -> roleRepository.findByName("ROLE_" + roleName.toUpperCase())
                         .orElseGet(() -> roleRepository.save(new Role("ROLE_" + roleName.toUpperCase())))
