@@ -1,7 +1,5 @@
 package com.example.controller;
-
 import com.example.dto.AuthRequest;
-import com.example.dto.AuthResponse;
 import com.example.entity.User;
 import com.example.service.AuthService;
 import com.example.config.JwtUtil;
@@ -9,7 +7,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -28,6 +28,20 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@RequestBody AuthRequest request) {
         Map<String, Object> response = new HashMap<>();
+
+        // Prevent registering as ADMIN
+        if (request.getRoles() != null && request.getRoles().stream().anyMatch(r -> r.equalsIgnoreCase("ADMIN"))) {
+            response.put("status", "HaramJada");
+            response.put("message", "Cannot register as ADMIN");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+        // Default role assignment if none provided
+        if (request.getRoles() == null || request.getRoles().isEmpty()) {
+            List<String> defaultRoles = new ArrayList<>();
+            defaultRoles.add("STUDENT");
+            request.setRoles(defaultRoles);
+        }
+
         try {
             User user = authService.register(request);
 
@@ -45,7 +59,6 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
     }
-
 
     // ------------------ Login ------------------
     @PostMapping("/login")
@@ -66,7 +79,7 @@ public class AuthController {
             return ResponseEntity.ok(response);
 
         } catch (RuntimeException ex) {
-            response.put("status", "BokaChodaa");
+            response.put("status", "BokaChoda");
             response.put("message", ex.getMessage()); // Invalid username or password
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
